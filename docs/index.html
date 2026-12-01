@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Agent Stack Setup — Herdet Docker-sandbox &amp; Minnestabel</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-alt: #182235;
+      --border: #26334d;
+      --text: #e6edf7;
+      --muted: #95a4be;
+      --accent: #38bdf8;
+      --accent-green: #34d399;
+      --accent-amber: #fbbf24;
+      --code-bg: #070a10;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #131c2e 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem 4rem;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 2rem;
+      margin-bottom: 2.5rem;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .badge {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .badge.green {
+      background: rgba(52, 211, 153, 0.12);
+      color: var(--accent-green);
+      border-color: rgba(52, 211, 153, 0.3);
+    }
+    h1 {
+      font-size: clamp(1.9rem, 4vw, 2.7rem);
+      margin: 0 0 0.75rem;
+      letter-spacing: -0.02em;
+    }
+    .lead {
+      font-size: 1.1rem;
+      color: var(--muted);
+      max-width: 760px;
+      margin: 0;
+    }
+    h2 {
+      font-size: 1.35rem;
+      margin: 2.5rem 0 1rem;
+      color: var(--text);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+    .card h3 {
+      margin: 0 0 0.45rem;
+      font-size: 1.02rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .step-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.75rem;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      padding: 0.15rem 0.45rem;
+      border-radius: 6px;
+    }
+    .card p {
+      margin: 0;
+      font-size: 0.93rem;
+      color: var(--muted);
+    }
+    .arch-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      overflow-x: auto;
+    }
+    .arch-diagram {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+    .zone {
+      background: var(--surface-alt);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+    }
+    .zone-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 0.6rem;
+      font-weight: 700;
+    }
+    .zone.isolated .zone-title {
+      color: var(--accent-amber);
+    }
+    .zone ul {
+      margin: 0;
+      padding-left: 1.1rem;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+    .zone li { margin-bottom: 0.35rem; }
+    .cmd-builder {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    label.toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.92rem;
+      cursor: pointer;
+      color: var(--text);
+      user-select: none;
+    }
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      overflow-x: auto;
+      margin: 0;
+      position: relative;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88rem;
+      color: #d6e4ff;
+    }
+    .code-wrap {
+      position: relative;
+      margin-top: 0.75rem;
+    }
+    button.copy-btn {
+      position: absolute;
+      top: 0.6rem;
+      right: 0.6rem;
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.3rem 0.65rem;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    button.copy-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      font-size: 0.9rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: var(--surface-alt);
+      color: var(--text);
+      font-weight: 600;
+    }
+    tr:last-child td { border-bottom: none; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 0.12rem 0.38rem;
+      border-radius: 4px;
+      font-size: 0.86em;
+    }
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge-row">
+        <span class="badge">Bash / Linux / WSL2</span>
+        <span class="badge green">ShellCheck &amp; E2E Verifisert</span>
+        <span class="badge">Docker Hardened Sandbox</span>
+        <span class="badge">ChromaDB v2 + SQLite WAL</span>
+      </div>
+      <h1>AI Agent Stack Setup</h1>
+      <p class="lead">
+        Idempotent oppsettsskript (<code>setup_ai_stack.sh</code>) for å rulle ut et isolert AI-agent-kjøremiljø med persistent vektorminne, beslutnings-ledger, herdet Ubuntu 24.04-sandbox og et lukket sikkerhetslaboratorium uten internettrute.
+      </p>
+    </header>
+
+    <section>
+      <h2>Interaktiv kommandobygger</h2>
+      <div class="cmd-builder">
+        <div class="toggles">
+          <label class="toggle">
+            <input type="checkbox" id="opt-dry" />
+            <span><code>--dry-run</code> (kun forhåndsvisning)</span>
+          </label>
+          <label class="toggle">
+            <input type="checkbox" id="opt-skiplab" />
+            <span><code>--skip-lab</code> (hopp over Juice Shop / WebGoat)</span>
+          </label>
+          <label class="toggle">
+            <input type="checkbox" id="opt-notg" />
+            <span><code>--no-telegram</code> (uten Telegram-oppsett)</span>
+          </label>
+        </div>
+        <div class="code-wrap">
+          <button class="copy-btn" data-copy="cmd-output">Kopier</button>
+          <pre id="cmd-output">chmod +x setup_ai_stack.sh
+./setup_ai_stack.sh</pre>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>De 6 stegene i stabelen</h2>
+      <div class="grid">
+        <div class="card">
+          <h3><span class="step-num">1/6</span> Systemkrav &amp; Daemon-sjekk</h3>
+          <p>Kontrollerer <code>docker</code>, <code>sqlite3</code> og <code>curl</code> hver for seg, samt bekrefter at brukeren har aktiv tilgang til Docker-socketen før utrulling starter.</p>
+        </div>
+        <div class="card">
+          <h3><span class="step-num">2/6</span> ChromaDB Semantisk Minne</h3>
+          <p>Kjører <code>chromadb/chroma:latest</code> på <code>127.0.0.1:8100</code> med persistent volum på <code>/data</code> og verifiserer oppstart mot <code>/api/v2/heartbeat</code>.</p>
+        </div>
+        <div class="card">
+          <h3><span class="step-num">3/6</span> Lukket Pentest-lab</h3>
+          <p>Oppretter et internt Docker-nettverk (<code>--internal</code>, ingen utgående trafikk) for OWASP Juice Shop (<code>:3000</code>) og WebGoat (<code>:8080</code>).</p>
+        </div>
+        <div class="card">
+          <h3><span class="step-num">4/6</span> Herdet Agent-Sandbox</h3>
+          <p>Bygger <code>ubuntu:24.04</code> med UID/GID synkronisert mot vertsbrukeren i et eget minimalt build-directory slik at <code>/workspace</code> fungerer sømløst med <code>--read-only</code>.</p>
+        </div>
+        <div class="card">
+          <h3><span class="step-num">5/6</span> SQLite Beslutnings-ledger</h3>
+          <p>Initialiserer <code>memory/ledger.db</code> i <code>WAL</code>-modus (<code>chmod 600</code>) med tabellene <code>decisions</code> og <code>audit</code> for revisjonsspor.</p>
+        </div>
+        <div class="card">
+          <h3><span class="step-num">6/6</span> Sikker .env &amp; Telegram</h3>
+          <p>Oppretter <code>.env</code> under <code>umask 077</code>, genererer <code>run-sandbox.sh</code> og sender valgfri Telegram-test via stdin-konfigurasjon uten lekkasje i <code>ps aux</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Arkitektur og isolasjonssoner</h2>
+      <div class="arch-box">
+        <div class="arch-diagram">
+          <div class="zone">
+            <div class="zone-title">Vertsmaskin (Loopback &amp; Lagring)</div>
+            <ul>
+              <li><code>127.0.0.1:8100</code> &rarr; ChromaDB (volum <code>/data</code>)</li>
+              <li><code>$STACK_DIR/memory/ledger.db</code> (SQLite WAL, <code>0600</code>)</li>
+              <li><code>$STACK_DIR/.env</code> (Hemmeligheter, <code>0600</code>)</li>
+              <li><code>$STACK_DIR/workspace</code> (Delt arbeidsmappe)</li>
+            </ul>
+          </div>
+          <div class="zone">
+            <div class="zone-title">Agent-Sandbox (Herdet Container)</div>
+            <ul>
+              <li><code>--read-only</code> rotfilsystem</li>
+              <li><code>--cap-drop=ALL</code> &amp; <code>no-new-privileges</code></li>
+              <li><code>--pids-limit=100</code> &amp; <code>--memory=2g</code></li>
+              <li><code>tmpfs</code> på <code>/tmp</code> og <code>/home/agent</code></li>
+            </ul>
+          </div>
+          <div class="zone isolated">
+            <div class="zone-title">Pentest-Net (--internal, Ingen Internett)</div>
+            <ul>
+              <li>Ingen rute ut til internett eller LAN</li>
+              <li><code>juice-shop:3000</code> (OWASP Juice Shop)</li>
+              <li><code>webgoat:8080</code> (OWASP WebGoat)</li>
+              <li>Kobles kun ved behov med <code>docker network connect</code></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Kjøre sandboxen etter installasjon</h2>
+      <div class="code-wrap">
+        <button class="copy-btn" data-copy="sandbox-cmd">Kopier</button>
+        <pre id="sandbox-cmd"># Start et herdet interaktivt skall:
+~/ai-agent-stack/run-sandbox.sh
+
+# Koble en kjørende sandbox-container til det lukkede lab-nettverket:
+docker network connect pentest-net &lt;container-id&gt;</pre>
+      </div>
+    </section>
+
+    <section>
+      <h2>Miljøvariabler</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Variabel</th>
+            <th>Standard</th>
+            <th>Beskrivelse</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>STACK_DIR</code></td>
+            <td><code>$HOME/ai-agent-stack</code></td>
+            <td>Installasjonsmappe for arbeidsfiler, database og miljøfil</td>
+          </tr>
+          <tr>
+            <td><code>CHROMA_BIND_ADDR</code></td>
+            <td><code>127.0.0.1</code></td>
+            <td>Lytteadresse for ChromaDB på verten</td>
+          </tr>
+          <tr>
+            <td><code>CHROMA_PORT</code></td>
+            <td><code>8100</code></td>
+            <td>Lytteport for ChromaDB på verten</td>
+          </tr>
+          <tr>
+            <td><code>PENTEST_NET</code></td>
+            <td><code>pentest-net</code></td>
+            <td>Navn på isolert <code>--internal</code> Docker-nettverk</td>
+          </tr>
+          <tr>
+            <td><code>SANDBOX_IMAGE</code></td>
+            <td><code>agent-sandbox</code></td>
+            <td>Lokalt Docker-imagenavn for agentens kjøremiljø</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      <span>Lisensiert under MIT License</span>
+      <span>Bygget for Linux VM &amp; WSL2</span>
+    </footer>
+  </div>
+
+  <script>
+    const dry = document.getElementById('opt-dry');
+    const skipLab = document.getElementById('opt-skiplab');
+    const noTg = document.getElementById('opt-notg');
+    const out = document.getElementById('cmd-output');
+
+    function updateCmd() {
+      const flags = [];
+      if (dry.checked) flags.push('--dry-run');
+      if (skipLab.checked) flags.push('--skip-lab');
+      if (noTg.checked) flags.push('--no-telegram');
+      const suffix = flags.length ? ' ' + flags.join(' ') : '';
+      out.textContent = 'chmod +x setup_ai_stack.sh\n./setup_ai_stack.sh' + suffix;
+    }
+
+    [dry, skipLab, noTg].forEach(el => el.addEventListener('change', updateCmd));
+
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = document.getElementById(btn.dataset.copy);
+        navigator.clipboard.writeText(target.textContent).then(() => {
+          const prev = btn.textContent;
+          btn.textContent = 'Kopiert!';
+          setTimeout(() => { btn.textContent = prev; }, 1400);
+        });
+      });
+    });
+  </script>
+</body>
+</html>
